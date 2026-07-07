@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>手机端大英选词填空</title>
+  <meta name="theme-color" content="#101828">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="大英背题">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --ink: #17202a;
+      --muted: #667085;
+      --line: #d9e1ec;
+      --brand: #2764d8;
+      --brand-soft: #e8f0ff;
+      --good: #1f8f4d;
+      --bad: #c43d3d;
+      --warn: #946200;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    .app {
+      min-height: 100vh;
+      display: block;
+      padding-bottom: 86px;
+    }
+
+    aside {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #101828;
+      color: white;
+      padding: 14px 14px 12px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+    }
+
+    h1 {
+      font-size: 20px;
+      margin: 0 0 8px;
+      letter-spacing: 0;
+    }
+
+    .sub {
+      color: #cbd5e1;
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    .unit-list {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .unit-btn {
+      width: auto;
+      min-width: 104px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06);
+      color: white;
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+      display: block;
+    }
+
+    .unit-btn.active {
+      background: white;
+      color: #101828;
+    }
+
+    main {
+      padding: 14px;
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: stretch;
+      justify-content: stretch;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 10px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px;
+      background: rgba(255, 255, 255, 0.96);
+      border-top: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+    }
+
+    .tool-btn {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 10px 6px;
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .tool-btn.primary {
+      border-color: var(--brand);
+      background: var(--brand);
+      color: white;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .question-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .q-num {
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+      border-top: 1px solid var(--line);
+      padding-top: 18px;
+    }
+
+    .meaning {
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 6px;
+      line-height: 1.45;
+    }
+
+    .options {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .option {
+      min-height: 62px;
+      border: 2px solid var(--line);
+      background: #fff;
+      border-radius: 8px;
+      padding: 14px 16px;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 19px;
+      overflow-wrap: anywhere;
+    }
+
+    .letter {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-weight: 800;
+    }
+
+    .option.correct {
+      border-color: var(--good);
+      background: #ecfdf3;
+    }
+
+    .option.wrong {
+      border-color: var(--bad);
+      background: #fff1f1;
+    }
+
+    .feedback {
+      min-height: 34px;
+      margin-top: 16px;
+      font-weight: 700;
+    }
+
+    .feedback.good { color: var(--good); }
+    .feedback.bad { color: var(--bad); }
+
+    .answer-line {
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.6;
+    }
+
+    .review-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .mini {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fff;
+      line-height: 1.5;
+    }
+
+    .mini strong { display: block; }
+
+    .hidden { display: none; }
+
+    @media (min-width: 760px) {
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+      }
+
+      .review-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <h1>选词填空练习</h1>
+      <div class="sub">每个 Unit 按答案顺序出题。只看第几空和四个选项，直接练背答案。</div>
+      <div class="unit-list" id="unitList"></div>
+    </aside>
+
+    <main>
+      <div class="topbar">
+        <div class="stats">
+          <span class="pill" id="unitName">Unit 1</span>
+          <span class="pill" id="progress">1 / 1</span>
+          <span class="pill" id="score">正确 0</span>
+          <span class="pill" id="wrongCount">错题 0</span>
+        </div>
+        <div class="toolbar">
+          <button class="tool-btn" id="wrongOnly">只练错题</button>
+          <button class="tool-btn" id="resetUnit">重做本单元</button>
+          <button class="tool-btn" id="showAllAnswers">显示全部答案</button>
+          <button class="tool-btn" id="prevBtn">上一题</button>
+          <button class="tool-btn primary" id="nextBtn">下一题</button>
+        </div>
+      </div>
+
+      <section class="card" id="quizCard">
+        <div class="question-head">
+          <div class="q-num" id="questionTitle">第 1 空</div>
+        </div>
+        <div class="hint" id="hintBox">
+          不显示中文意思。按课本原题答案顺序，直接从四个选项里选这一空的正确答案。
+          <div class="meaning" id="meaning"></div>
+        </div>
+        <div class="options" id="options"></div>
+        <div class="feedback" id="feedback"></div>
+        <div class="answer-line" id="answerLine"></div>
+      </section>
+
+      <section class="card">
+        <strong>全部答案</strong>
+        <div class="answer-line">按当前 Unit 的空格顺序显示，背不动时用来快速核对。</div>
+        <div class="review-grid hidden" id="allAnswersList"></div>
+      </section>
+
+      <section class="card">
+        <strong>本单元错题</strong>
+        <div class="answer-line">错了的题会自动放在这里，最后只刷这些最省时间。</div>
+        <div class="review-grid" id="wrongList"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const units = {
+      "Unit 1": [
+        ["steady", "adj./v.", "稳定的；稳固的；使稳定"],
+        ["wage", "n./v.", "工资；报酬；发动（战争等）"],
+        ["thrived", "v.", "兴旺；繁荣；茁壮成长"],
+        ["dismissed", "v./adj.", "解雇；驳回；不予考虑；被解雇的"],
+        ["incidence", "n.", "发生率；影响范围；发生"],
+        ["touted", "v./adj.", "吹捧；兜售；被宣传的"],
+        ["deterioration", "n.", "恶化；退化；变坏"],
+        ["ingesting", "v.", "摄取；摄入；吸收"],
+        ["socialize", "v.", "社交；交往；使适应社会"],
+        ["sponsoring", "v./n.", "赞助；主办；资助"],
+        ["mount", "v./n.", "增加；登上；安装；山峰"],
+        ["moderate", "adj./v.", "适度的；温和的；缓和"],
+        ["counseled", "v.", "建议；劝告；咨询"],
+        ["distinguish", "v.", "区分；辨别；使出众"],
+        ["fret", "v./n.", "烦恼；担忧；焦躁"],
+        ["pointing out", "", "指出；指明"],
+        ["is up to", "", "取决于；由……决定；胜任"],
+        ["not necessarily", "", "不一定；未必"],
+        ["is hard on", "", "对……苛刻；使……难受"],
+        ["accounts for", "", "说明；解释；占……比例"],
+        ["got/gotten her hopes up", "", "让她抱有希望；使她期待起来"],
+        ["fare well", "", "进展顺利；表现良好"]
+      ],
+      "Unit 2": [
+        ["peer", "v./n.", "凝视；仔细看；同龄人；同等地位的人"],
+        ["wipe", "v./n.", "擦；抹；消除；擦拭"],
+        ["engulf", "v.", "吞没；淹没；包围"],
+        ["stirred", "v./adj.", "搅动；激起；被打动的"],
+        ["straightening", "v.", "使变直；整理；纠正"],
+        ["bare", "adj./v.", "赤裸的；无遮盖的；露出"],
+        ["ease", "n./v.", "容易；舒适；减轻；缓和"],
+        ["self-conscious", "adj.", "不自然的；忸怩的；自我意识强的"],
+        ["startle", "v./n.", "使惊吓；吃惊；惊跳"],
+        ["stride", "v./n.", "大步走；阔步；步幅"],
+        ["delivery", "n.", "递送；交付；分娩；表达方式"],
+        ["tremble", "v./n.", "颤抖；发抖；震颤"],
+        ["extravagant", "adj.", "奢侈的；铺张的；过度的"],
+        ["shuffle", "v./n.", "拖着脚走；洗牌；重新安排"],
+        ["interrupted", "v./adj.", "打断；中断；被打断的"],
+        ["drove off", "", "驶离；赶走"],
+        ["taking off", "", "脱下；起飞；开始流行"],
+        ["call/calling out", "", "大声喊出；叫出；公开批评"],
+        ["look around", "", "环顾；四处看看"],
+        ["fades into", "", "逐渐消失于；渐渐融入"],
+        ["dropped into", "", "顺便拜访；落入；进入"],
+        ["in twos and threes", "", "三三两两地；零零散散地"],
+        ["turn onto", "", "转入；拐到"],
+        ["pass by", "", "经过；路过；时间流逝"]
+      ],
+      "Unit 3": [
+        ["overlook", "v.", "忽视；俯瞰；宽恕"],
+        ["keen", "adj.", "渴望的；敏锐的；强烈的"],
+        ["generosity", "n.", "慷慨；大方；宽宏大量"],
+        ["haste", "n.", "匆忙；急速"],
+        ["fashioned", "v./adj.", "制作；形成；……式的"],
+        ["earnest", "adj./n.", "认真的；诚挚的；认真"],
+        ["professed", "adj./v.", "自称的；声称；宣称"],
+        ["accomplishments", "n.", "成就；才艺；造诣"],
+        ["susceptible", "adj.", "易受影响的；易感染的；敏感的"],
+        ["novelty", "n.", "新奇；新颖事物"],
+        ["governed", "v./adj.", "统治；管理；受支配的"],
+        ["frame", "n./v.", "框架；结构；制定；表达"],
+        ["intervene", "v.", "干预；介入；插入"],
+        ["scattered", "adj./v.", "分散的；零散的；撒播"],
+        ["conscious", "adj.", "有意识的；意识到的；清醒的"],
+        ["amounts to", "", "等于；相当于；总计为"],
+        ["make allowance(s) for", "", "考虑到；体谅；为……留余地"],
+        ["in strength", "", "大批地；人数众多地；有力量地"],
+        ["at his elbow", "", "在他身边；近在手边"],
+        ["springs from", "", "起源于；来自"],
+        ["take the place of", "", "代替；取代"],
+        ["get through", "", "完成；通过；熬过；接通电话"],
+        ["in short", "", "简言之；总之"],
+        ["seized on/upon", "", "抓住；利用；突然注意到"],
+        ["come to heel", "", "服从；就范"]
+      ],
+      "Unit 4": [
+        ["dimension", "n.", "方面；维度；尺寸"],
+        ["defined", "v./adj.", "定义；明确；清晰的"],
+        ["voluntary", "adj.", "自愿的；志愿的"],
+        ["deprived", "adj./v.", "贫困的；被剥夺的；剥夺"],
+        ["classed", "v.", "分类；归类"],
+        ["distinction", "n.", "区别；差别；优秀；荣誉"],
+        ["arbitrary", "adj.", "任意的；武断的；专断的"],
+        ["incur", "v.", "招致；遭受；引起"],
+        ["delegate", "v./n.", "委派；授权；代表"],
+        ["sheer", "adj./adv.", "纯粹的；完全的；陡峭的；径直"],
+        ["attest", "v.", "证明；证实；表明"],
+        ["nonetheless", "adv.", "尽管如此；仍然"],
+        ["primarily", "adv.", "主要地；首先"],
+        ["namely", "adv.", "即；也就是"],
+        ["compelling", "adj.", "引人注目的；令人信服的；迫切的"],
+        ["in tandem with", "", "与……同时；与……配合"],
+        ["work out", "", "制订；解决；锻炼；结果是"],
+        ["pop up", "", "突然出现；弹出"],
+        ["kind of", "", "有点儿；某种"],
+        ["as such", "", "就其本身而言；因此；如此"],
+        ["by no means", "", "决不；一点也不"],
+        ["lay claim to", "", "声称拥有；对……提出权利要求"],
+        ["more of", "", "更多的；更像是"]
+      ],
+      "Unit 5": [
+        ["certainty", "n.", "确定；确信；必然的事"],
+        ["revive", "v.", "复兴；恢复；苏醒"],
+        ["exotic", "adj./n.", "异国情调的；奇异的；外来事物"],
+        ["grumble", "v./n.", "抱怨；发牢骚；怨言"],
+        ["simply", "adv.", "简单地；仅仅；简直"],
+        ["dilemma", "n.", "困境；进退两难"],
+        ["compassion", "n.", "同情；怜悯"],
+        ["rescue", "v./n.", "营救；援救；救援"],
+        ["encounter", "v./n.", "遭遇；遇到；邂逅"],
+        ["inevitably", "adv.", "不可避免地；必然地"],
+        ["preceded", "v.", "在……之前；先于"],
+        ["voyage", "n./v.", "航行；旅行；远航"],
+        ["hardship(s)", "n.", "艰难；困苦；苦难"],
+        ["warmth", "n.", "温暖；热情；亲切"],
+        ["tourism", "n.", "旅游业；观光"],
+        ["in large part", "", "在很大程度上；主要地"],
+        ["next to", "", "紧挨着；几乎；仅次于"],
+        ["in a different light", "", "从不同角度；以不同眼光"],
+        ["draws a distinction", "", "作出区分；加以区别"],
+        ["surrendered ourselves to", "", "听任自己沉浸于；屈从于"],
+        ["saves ... from", "", "使……免于；把……从……中救出"]
+      ],
+      "Unit 6": [
+        ["cautioned", "v.", "警告；提醒；告诫"],
+        ["surface", "n./v./adj.", "表面；浮出水面；显露；表面的"],
+        ["potentially", "adv.", "潜在地；可能地"],
+        ["trigger", "v./n.", "引发；触发；扳机；诱因"],
+        ["persistence", "n.", "坚持；持续；执着"],
+        ["regarding", "prep.", "关于；至于"],
+        ["inaccurate", "adj.", "不准确的；有误的"],
+        ["strengthen", "v.", "加强；增强；巩固"],
+        ["continuous", "adj.", "连续的；持续的"],
+        ["addiction", "n.", "上瘾；沉迷；嗜好"],
+        ["countered", "v.", "反驳；抵制；对抗"],
+        ["diagnosed", "v.", "诊断；判断"],
+        ["apt to", "", "易于；倾向于"],
+        ["settle into", "", "适应；安顿下来；习惯于"],
+        ["to the detriment of", "", "有损于；对……不利"],
+        ["adjust to", "", "适应；调整以适合"],
+        ["keep in mind", "", "记住；牢记"],
+        ["pulled away from", "", "脱离；离开；把……拉开"],
+        ["tend to", "", "倾向于；往往会；照料"],
+        ["make sense of", "", "理解；弄懂"]
+      ]
+    };
+
+    const distractorWords = [
+      "benefit", "concern", "display", "ordinary", "attempt", "method", "situation", "certain",
+      "purpose", "feature", "produce", "explain", "support", "condition", "increase", "reduce",
+      "contain", "include", "develop", "improve", "protect", "require", "remain", "provide",
+      "accept", "achieve", "arrange", "avoid", "compare", "consider", "continue", "create",
+      "decide", "describe", "discover", "encourage", "expect", "express", "follow", "imagine",
+      "influence", "introduce", "mention", "notice", "perform", "prepare", "prevent", "realize",
+      "receive", "recognize", "record", "reflect", "refuse", "remind", "replace", "respond",
+      "separate", "share", "suggest", "suppose", "survive", "transfer", "treat", "wonder",
+      "accurate", "active", "actual", "available", "basic", "central", "common", "complex",
+      "confident", "direct", "effective", "familiar", "formal", "general", "important", "likely",
+      "local", "major", "natural", "normal", "personal", "possible", "practical", "proper",
+      "recent", "regular", "similar", "special", "successful", "valuable", "various", "wise",
+      "ability", "advantage", "attention", "behavior", "challenge", "choice", "culture", "effort",
+      "experience", "knowledge", "message", "opinion", "process", "reason", "result", "service",
+      "society", "solution", "subject", "tradition", "value", "view", "activity", "relationship",
+      "as a result", "at present", "by accident", "for example", "in fact", "in order to",
+      "in public", "on purpose", "take part in", "turn out", "give up", "look forward to"
+    ];
+
+    const answerWords = new Set(Object.values(units).flat().map(item => item[0].toLowerCase()));
+    const phonetics = {
+      "steady": "/ˈstedi/", "wage": "/weɪdʒ/", "thrived": "/θraɪvd/", "dismissed": "/dɪsˈmɪst/",
+      "incidence": "/ˈɪnsɪdəns/", "touted": "/ˈtaʊtɪd/", "deterioration": "/dɪˌtɪəriəˈreɪʃn/",
+      "ingesting": "/ɪnˈdʒestɪŋ/", "socialize": "/ˈsoʊʃəlaɪz/", "sponsoring": "/ˈspɑːnsərɪŋ/",
+      "mount": "/maʊnt/", "moderate": "/ˈmɑːdərət; ˈmɑːdəreɪt/", "counseled": "/ˈkaʊnsəld/",
+      "distinguish": "/dɪˈstɪŋɡwɪʃ/", "fret": "/fret/", "pointing out": "/ˈpɔɪntɪŋ aʊt/",
+      "is up to": "/ɪz ʌp tuː/", "not necessarily": "/nɑːt ˌnesəˈserəli/",
+      "is hard on": "/ɪz hɑːrd ɑːn/", "accounts for": "/əˈkaʊnts fɔːr/",
+      "got/gotten her hopes up": "/ɡɑːt; ˈɡɑːtn hər hoʊps ʌp/", "fare well": "/fer wel/",
+
+      "peer": "/pɪr/", "wipe": "/waɪp/", "engulf": "/ɪnˈɡʌlf/", "stirred": "/stɜːrd/",
+      "straightening": "/ˈstreɪtnɪŋ/", "bare": "/ber/", "ease": "/iːz/", "self-conscious": "/ˌself ˈkɑːnʃəs/",
+      "startle": "/ˈstɑːrtl/", "stride": "/straɪd/", "delivery": "/dɪˈlɪvəri/", "tremble": "/ˈtrembl/",
+      "extravagant": "/ɪkˈstrævəɡənt/", "shuffle": "/ˈʃʌfl/", "interrupted": "/ˌɪntəˈrʌptɪd/",
+      "drove off": "/droʊv ɔːf/", "taking off": "/ˈteɪkɪŋ ɔːf/",
+      "call/calling out": "/kɔːl; ˈkɔːlɪŋ aʊt/", "look around": "/lʊk əˈraʊnd/",
+      "fades into": "/feɪdz ˈɪntuː/", "dropped into": "/drɑːpt ˈɪntuː/",
+      "in twos and threes": "/ɪn tuːz ənd θriːz/", "turn onto": "/tɜːrn ˈɑːntuː/",
+      "pass by": "/pæs baɪ/",
+
+      "overlook": "/ˌoʊvərˈlʊk/", "keen": "/kiːn/", "generosity": "/ˌdʒenəˈrɑːsəti/",
+      "haste": "/heɪst/", "fashioned": "/ˈfæʃnd/", "earnest": "/ˈɜːrnɪst/",
+      "professed": "/prəˈfest/", "accomplishments": "/əˈkɑːmplɪʃmənts/",
+      "susceptible": "/səˈseptəbl/", "novelty": "/ˈnɑːvlti/", "governed": "/ˈɡʌvərnd/",
+      "frame": "/freɪm/", "intervene": "/ˌɪntərˈviːn/", "scattered": "/ˈskætərd/",
+      "conscious": "/ˈkɑːnʃəs/", "amounts to": "/əˈmaʊnts tuː/",
+      "make allowance(s) for": "/meɪk əˈlaʊənsɪz fɔːr/", "in strength": "/ɪn streŋθ/",
+      "at his elbow": "/æt hɪz ˈelboʊ/", "springs from": "/sprɪŋz frʌm/",
+      "take the place of": "/teɪk ðə pleɪs əv/", "get through": "/ɡet θruː/",
+      "in short": "/ɪn ʃɔːrt/", "seized on/upon": "/siːzd ɑːn; əˈpɑːn/",
+      "come to heel": "/kʌm tuː hiːl/",
+
+      "dimension": "/dɪˈmenʃn/", "defined": "/dɪˈfaɪnd/", "voluntary": "/ˈvɑːlənteri/",
+      "deprived": "/dɪˈpraɪvd/", "classed": "/klæst/", "distinction": "/dɪˈstɪŋkʃn/",
+      "arbitrary": "/ˈɑːrbətreri/", "incur": "/ɪnˈkɜːr/", "delegate": "/ˈdelɪɡət; ˈdelɪɡeɪt/",
+      "sheer": "/ʃɪr/", "attest": "/əˈtest/", "nonetheless": "/ˌnʌnðəˈles/",
+      "primarily": "/praɪˈmerəli/", "namely": "/ˈneɪmli/", "compelling": "/kəmˈpelɪŋ/",
+      "in tandem with": "/ɪn ˈtændəm wɪð/", "work out": "/wɜːrk aʊt/",
+      "pop up": "/pɑːp ʌp/", "kind of": "/kaɪnd əv/", "as such": "/æz sʌtʃ/",
+      "by no means": "/baɪ noʊ miːnz/", "lay claim to": "/leɪ kleɪm tuː/",
+      "more of": "/mɔːr əv/",
+
+      "certainty": "/ˈsɜːrtnti/", "revive": "/rɪˈvaɪv/", "exotic": "/ɪɡˈzɑːtɪk/",
+      "grumble": "/ˈɡrʌmbl/", "simply": "/ˈsɪmpli/", "dilemma": "/dɪˈlemə/",
+      "compassion": "/kəmˈpæʃn/", "rescue": "/ˈreskjuː/", "encounter": "/ɪnˈkaʊntər/",
+      "inevitably": "/ɪnˈevɪtəbli/", "preceded": "/prɪˈsiːdɪd/", "voyage": "/ˈvɔɪɪdʒ/",
+      "hardship(s)": "/ˈhɑːrdʃɪps/", "warmth": "/wɔːrmθ/", "tourism": "/ˈtʊrɪzəm/",
+      "in large part": "/ɪn lɑːrdʒ pɑːrt/", "next to": "/nekst tuː/",
+      "in a different light": "/ɪn ə ˈdɪfrənt laɪt/", "draws a distinction": "/drɔːz ə dɪˈstɪŋkʃn/",
+      "surrendered ourselves to": "/səˈrendərd aʊrˈselvz tuː/", "saves ... from": "/seɪvz frʌm/",
+
+      "cautioned": "/ˈkɔːʃnd/", "surface": "/ˈsɜːrfɪs/", "potentially": "/pəˈtenʃəli/",
+      "trigger": "/ˈtrɪɡər/", "persistence": "/pərˈsɪstəns/", "regarding": "/rɪˈɡɑːrdɪŋ/",
+      "inaccurate": "/ɪnˈækjərət/", "strengthen": "/ˈstreŋθn/", "continuous": "/kənˈtɪnjuəs/",
+      "addiction": "/əˈdɪkʃn/", "countered": "/ˈkaʊntərd/", "diagnosed": "/ˌdaɪəɡˈnoʊzd/",
+      "apt to": "/æpt tuː/", "settle into": "/ˈsetl ˈɪntuː/",
+      "to the detriment of": "/tuː ðə ˈdetrɪmənt əv/", "adjust to": "/əˈdʒʌst tuː/",
+      "keep in mind": "/kiːp ɪn maɪnd/", "pulled away from": "/pʊld əˈweɪ frʌm/",
+      "tend to": "/tend tuː/", "make sense of": "/meɪk sens əv/"
+    };
+
+    let currentUnit = "Unit 1";
+    let index = 0;
+    let answered = false;
+    let score = 0;
+    let wrongOnly = false;
+    let showAllAnswers = false;
+    const wrong = {};
+
+    Object.keys(units).forEach(name => wrong[name] = new Set());
+
+    const unitList = document.getElementById("unitList");
+    const unitName = document.getElementById("unitName");
+    const progress = document.getElementById("progress");
+    const scoreEl = document.getElementById("score");
+    const wrongCount = document.getElementById("wrongCount");
+    const questionTitle = document.getElementById("questionTitle");
+    const hintBox = document.getElementById("hintBox");
+    const meaning = document.getElementById("meaning");
+    const options = document.getElementById("options");
+    const feedback = document.getElementById("feedback");
+    const answerLine = document.getElementById("answerLine");
+    const allAnswersList = document.getElementById("allAnswersList");
+    const wrongList = document.getElementById("wrongList");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    function activeItems() {
+      const all = units[currentUnit];
+      if (!wrongOnly) return all.map((item, i) => ({ item, originalIndex: i }));
+      return [...wrong[currentUnit]].sort((a, b) => a - b).map(i => ({ item: all[i], originalIndex: i }));
+    }
+
+    function shuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function makeOptions(correctIndex) {
+      const all = units[currentUnit];
+      const correct = all[correctIndex][0];
+      const pool = distractorWords.filter(x => !answerWords.has(x.toLowerCase()) && x !== correct);
+      const distractors = shuffle(pool).slice(0, 3);
+      return shuffle([correct, ...distractors]);
+    }
+
+    function renderUnits() {
+      unitList.innerHTML = "";
+      Object.keys(units).forEach(name => {
+        const btn = document.createElement("button");
+        btn.className = "unit-btn" + (name === currentUnit ? " active" : "");
+        btn.innerHTML = `<span>${name}</span><span>${units[name].length} 题</span>`;
+        btn.addEventListener("click", () => {
+          currentUnit = name;
+          index = 0;
+          score = 0;
+          answered = false;
+          wrongOnly = false;
+          showAllAnswers = false;
+          document.getElementById("wrongOnly").textContent = "只练错题";
+          document.getElementById("showAllAnswers").textContent = "显示全部答案";
+          renderUnits();
+          renderQuestion();
+        });
+        unitList.appendChild(btn);
+      });
+    }
+
+    function renderQuestion() {
+      const items = activeItems();
+      if (items.length === 0) {
+        questionTitle.textContent = "没有错题";
+        meaning.textContent = "这个单元暂时没有错题，可以切回正常练习。";
+        options.innerHTML = "";
+        feedback.textContent = "";
+        answerLine.textContent = "";
+        updateStats(0);
+        renderWrongList();
+        return;
+      }
+
+      if (index >= items.length) index = 0;
+      answered = false;
+      const { item, originalIndex } = items[index];
+      const [word] = item;
+
+      unitName.textContent = currentUnit;
+      questionTitle.textContent = `第 ${originalIndex + 1} 空`;
+      meaning.textContent = "请凭答案顺序记忆选择。";
+      feedback.textContent = "";
+      feedback.className = "feedback";
+      answerLine.textContent = "";
+      prevBtn.textContent = index === 0 ? "回到末题" : "上一题";
+      nextBtn.textContent = index === items.length - 1 ? "回到开头" : "下一题";
+
+      options.innerHTML = "";
+      makeOptions(originalIndex).forEach((option, i) => {
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.innerHTML = `<span class="letter">${"ABCD"[i]}</span><span>${option}</span>`;
+        btn.addEventListener("click", () => choose(btn, option, word, originalIndex, item[2]));
+        options.appendChild(btn);
+      });
+      if (showAllAnswers) revealCorrect(word, item[2]);
+      updateStats(items.length);
+      renderAllAnswers();
+      renderWrongList();
+    }
+
+    function revealCorrect(correct, cn) {
+      const buttons = [...document.querySelectorAll(".option")];
+      buttons.forEach(b => {
+        const text = b.querySelector("span:last-child").childNodes[0].textContent;
+        if (text === correct && !b.classList.contains("correct")) {
+          b.classList.add("correct");
+          const detail = document.createElement("small");
+          detail.style.display = "block";
+          detail.style.marginTop = "6px";
+          detail.style.color = "#1f8f4d";
+          detail.style.fontSize = "15px";
+          detail.style.lineHeight = "1.45";
+          detail.textContent = `${phonetics[correct] || ""} ${cn}`;
+          b.querySelector("span:last-child").appendChild(detail);
+        }
+      });
+    }
+
+    function choose(btn, option, correct, originalIndex, cn) {
+      if (answered) return;
+      answered = true;
+      const buttons = [...document.querySelectorAll(".option")];
+      revealCorrect(correct, cn);
+
+      if (option === correct) {
+        score += 1;
+        wrong[currentUnit].delete(originalIndex);
+        feedback.textContent = "答对了";
+        feedback.className = "feedback good";
+      } else {
+        btn.classList.add("wrong");
+        wrong[currentUnit].add(originalIndex);
+        feedback.textContent = "这题选错了，先记住它";
+        feedback.className = "feedback bad";
+      }
+      answerLine.textContent = `正确答案：${correct}`;
+      updateStats(activeItems().length);
+      renderAllAnswers();
+      renderWrongList();
+    }
+
+    function renderAllAnswers() {
+      allAnswersList.classList.toggle("hidden", !showAllAnswers);
+      allAnswersList.innerHTML = "";
+      if (!showAllAnswers) return;
+      units[currentUnit].forEach((item, i) => {
+        const [word, , cn] = item;
+        const div = document.createElement("div");
+        div.className = "mini";
+        div.innerHTML = `<strong>第 ${i + 1} 空：${word}</strong><span>${phonetics[word] || ""}</span><span>${cn}</span>`;
+        allAnswersList.appendChild(div);
+      });
+    }
+
+    function updateStats(total) {
+      const activeTotal = total || activeItems().length;
+      progress.textContent = activeTotal ? `${index + 1} / ${activeTotal}` : "0 / 0";
+      scoreEl.textContent = `正确 ${score}`;
+      wrongCount.textContent = `错题 ${wrong[currentUnit].size}`;
+    }
+
+    function renderWrongList() {
+      wrongList.innerHTML = "";
+      const all = units[currentUnit];
+      const ids = [...wrong[currentUnit]].sort((a, b) => a - b);
+      if (!ids.length) {
+        wrongList.innerHTML = `<div class="answer-line">目前没有错题。</div>`;
+        return;
+      }
+      ids.forEach(i => {
+        const [word] = all[i];
+        const div = document.createElement("div");
+        div.className = "mini";
+        div.innerHTML = `<strong>第 ${i + 1} 空：${word}</strong>`;
+        wrongList.appendChild(div);
+      });
+    }
+
+    nextBtn.addEventListener("click", () => {
+      const items = activeItems();
+      if (!items.length) return;
+      index = (index + 1) % items.length;
+      renderQuestion();
+    });
+
+    prevBtn.addEventListener("click", () => {
+      const items = activeItems();
+      if (!items.length) return;
+      index = (index - 1 + items.length) % items.length;
+      renderQuestion();
+    });
+
+    document.getElementById("wrongOnly").addEventListener("click", e => {
+      wrongOnly = !wrongOnly;
+      e.target.textContent = wrongOnly ? "练全部题" : "只练错题";
+      index = 0;
+      score = 0;
+      renderQuestion();
+    });
+
+    document.getElementById("resetUnit").addEventListener("click", () => {
+      index = 0;
+      score = 0;
+      wrong[currentUnit].clear();
+      wrongOnly = false;
+      showAllAnswers = false;
+      document.getElementById("wrongOnly").textContent = "只练错题";
+      document.getElementById("showAllAnswers").textContent = "显示全部答案";
+      renderQuestion();
+    });
+
+    document.getElementById("showAllAnswers").addEventListener("click", e => {
+      showAllAnswers = !showAllAnswers;
+      e.target.textContent = showAllAnswers ? "隐藏全部答案" : "显示全部答案";
+      renderQuestion();
+    });
+
+    window.addEventListener("keydown", e => {
+      const key = e.key.toLowerCase();
+      const map = { a: 0, b: 1, c: 2, d: 3 };
+      if (key in map) {
+        const btn = document.querySelectorAll(".option")[map[key]];
+        if (btn) btn.click();
+      }
+      if (e.key === "Enter" || e.key === "ArrowRight") nextBtn.click();
+      if (e.key === "ArrowLeft") prevBtn.click();
+    });
+
+    renderUnits();
+    renderQuestion();
+
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
